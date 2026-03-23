@@ -1,0 +1,23 @@
+{
+  "name": "blog-platform",
+  "version": "1.0.0",
+  "description": "A simple blog platform frontend",
+  "main": "index.html",
+  "scripts": {
+    "dev": "npx http-server . -p 3000",
+    "dev:8080": "npx http-server . -p 8080",
+    "build": "mkdir -p build && cp -r src/* build/ && cp -r public/* build/ 2>/dev/null || true",
+    "test": "npx playwright test"
+  },
+  "keywords": [
+    "blog",
+    "platform",
+    "frontend"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@playwright/test": "^1.40.0",
+    "http-server": "^14.1.1"
+  }
+}

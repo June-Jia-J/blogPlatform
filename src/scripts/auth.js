@@ -1,64 +1,89 @@
-// 注册功能
 const registerForm = document.getElementById('registerForm');
 if (registerForm) {
     registerForm.addEventListener('submit', (e) => {
         e.preventDefault();
         
-        const username = document.getElementById('registerUsername').value;
-        const email = document.getElementById('registerEmail').value;
+        const username = document.getElementById('registerUsername').value.trim();
+        const email = document.getElementById('registerEmail').value.trim();
         const password = document.getElementById('registerPassword').value;
+        const confirmPassword = document.getElementById('confirmPassword').value;
         
-        // 从localStorage获取已注册用户，若不存在则初始化为空数组
-        const users = JSON.parse(localStorage.getItem('blogUsers')) || [];
+        if (password !== confirmPassword) {
+            alert('两次输入的密码不一致！');
+            return;
+        }
         
-        // 检查邮箱是否已存在
+        if (password.length < 6) {
+            alert('密码长度至少为6位！');
+            return;
+        }
+        
+        const users = api.users();
+        
         const existingUser = users.find(user => user.email === email);
         if (existingUser) {
             alert('该邮箱已注册！');
             return;
         }
         
-        // 创建新用户
         const newUser = {
-            id: Date.now(),
+            id: api.generateId(),
             username,
             email,
-            password
+            password,
+            avatar: '',
+            bio: '',
+            createdAt: Date.now()
         };
         
-        // 保存用户到localStorage
         users.push(newUser);
-        localStorage.setItem('blogUsers', JSON.stringify(users));
+        api.saveUsers(users);
         
-        // 注册成功，跳转到登录页面
         alert('注册成功！请登录');
         window.location.href = 'login.html';
     });
 }
 
-// 登录功能
 const loginForm = document.getElementById('loginForm');
 if (loginForm) {
     loginForm.addEventListener('submit', (e) => {
         e.preventDefault();
         
-        const email = document.getElementById('loginEmail').value;
+        const email = document.getElementById('loginEmail').value.trim();
         const password = document.getElementById('loginPassword').value;
+        const rememberMe = document.getElementById('rememberMe')?.checked || false;
         
-        // 从localStorage获取用户
-        const users = JSON.parse(localStorage.getItem('blogUsers')) || [];
+        const users = api.users();
         
-        // 验证用户
-        const user = users.find(user => user.email === email && user.password === password);
+        const user = users.find(u => u.email === email && u.password === password);
         if (!user) {
             alert('邮箱或密码错误！');
             return;
         }
         
-        // 登录成功，保存用户信息到localStorage
-        localStorage.setItem('currentUser', JSON.stringify(user));
+        const userData = { ...user };
+        delete userData.password;
         
-        // 跳转到个人中心
+        if (rememberMe) {
+            localStorage.setItem('currentUser', JSON.stringify(userData));
+        } else {
+            sessionStorage.setItem('currentUser', JSON.stringify(userData));
+        }
+        
+        api.setCurrentUser(userData);
+        
         window.location.href = 'dashboard.html';
     });
+}
+
+const currentPath = window.location.pathname;
+if (currentPath.includes('login.html') || currentPath.includes('register.html')) {
+    const savedUser = JSON.parse(localStorage.getItem('currentUser') || sessionStorage.getItem('currentUser'));
+    if (savedUser) {
+        const users = api.users();
+        const userExists = users.find(u => u.id === savedUser.id);
+        if (userExists) {
+            window.location.href = 'dashboard.html';
+        }
+    }
 }

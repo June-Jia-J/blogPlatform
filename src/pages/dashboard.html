@@ -3,42 +3,44 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="个人博客仪表盘">
     <title>个人中心 - 简易博客平台</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23007bff' rx='10'/%3E%3Ctext x='50' y='70' font-family='Arial, sans-serif' font-size='60' font-weight='bold' fill='white' text-anchor='middle'%3E博%3C/text%3E%3C/svg%3E">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#007bff">
     <link rel="stylesheet" href="/src/styles/main.css">
 </head>
 <body>
-    <header class="header">
-        <div class="container">
-            <a href="index.html" class="logo">简易博客</a>
-            <nav class="nav">
-                <a href="index.html" class="nav-link">首页</a>
-                <a href="create-edit-post.html" class="nav-link">写博客</a>
-                <button id="logoutBtn" class="nav-link btn-link">退出登录</button>
-            </nav>
-        </div>
-    </header>
+    <header id="header-container" class="header"></header>
 
     <main class="main">
         <div class="container">
             <section class="dashboard">
                 <div class="dashboard-header">
-                    <h2>我的博客</h2>
-                    <a href="create-edit-post.html" class="btn btn-primary">写新博客</a>
+                    <h2 data-i18n="nav.dashboard">我的博客</h2>
+                    <a href="create-edit-post.html" class="btn btn-primary" data-i18n="nav.write">写新博客</a>
                 </div>
+                
+                <!-- 状态筛选 -->
+                <div class="dashboard-filters">
+                    <button class="filter-btn active" data-filter="all">全部</button>
+                    <button class="filter-btn" data-filter="published">已发布</button>
+                    <button class="filter-btn" data-filter="draft">草稿</button>
+                </div>
+                
                 <div id="blogList" class="blog-list">
-                    <!-- 博客列表将通过JavaScript动态生成 -->
+                    <!-- 博客列表将通过 JavaScript 动态生成 -->
                 </div>
+                
+                <div id="paginationContainer"></div>
             </section>
         </div>
     </main>
 
-    <footer class="footer">
-        <div class="container">
-            <p>&copy; 2025 简易博客平台. All rights reserved.</p>
-        </div>
-    </footer>
+    <footer id="footer-container" class="footer"></footer>
 
+    <script src="/src/scripts/utils.js"></script>
+    <script src="/src/scripts/components.js"></script>
     <script src="/src/scripts/dashboard.js"></script>
 </body>
 </html>

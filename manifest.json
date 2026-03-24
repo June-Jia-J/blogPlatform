@@ -1,0 +1,25 @@
+{
+  "name": "简易博客平台",
+  "short_name": "简易博客",
+  "description": "一个简洁的博客平台，支持 Markdown 编辑、主题切换和多语言",
+  "start_url": "/src/pages/index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#007bff",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' fill='%23007bff' rx='20'/%3E%3Ctext x='96' y='130' font-family='Arial, sans-serif' font-size='100' font-weight='bold' fill='white' text-anchor='middle'%3E博%3C/text%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' fill='%23007bff' rx='40'/%3E%3Ctext x='256' y='350' font-family='Arial, sans-serif' font-size='280' font-weight='bold' fill='white' text-anchor='middle'%3E博%3C/text%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml"
+    }
+  ],
+  "categories": ["blog", "productivity", "social"],
+  "lang": "zh-CN",
+  "dir": "ltr"
+}

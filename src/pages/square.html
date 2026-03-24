@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>博客广场 - 简易博客平台</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23007bff' rx='10'/%3E%3Ctext x='50' y='70' font-family='Arial, sans-serif' font-size='60' font-weight='bold' fill='white' text-anchor='middle'%3E博%3C/text%3E%3C/svg%3E">
+    <link rel="stylesheet" href="/src/styles/main.css">
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <a href="index.html" class="logo">简易博客</a>
+            <nav class="nav">
+                <a href="index.html" class="nav-link">首页</a>
+                <a href="square.html" class="nav-link active">广场</a>
+                <a href="login.html" class="nav-link" id="loginLink">登录</a>
+                <button id="themeToggle" class="theme-toggle" title="切换主题">🌙</button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="main">
+        <div class="container">
+            <section class="square-header">
+                <h2>博客广场</h2>
+                <p>发现精彩内容，探索创作者世界</p>
+            </section>
+            
+            <div class="filter-bar">
+                <div class="search-box">
+                    <input type="text" id="searchInput" placeholder="搜索文章标题或内容...">
+                </div>
+                <div class="tag-filter" id="tagFilter">
+                    <span class="filter-label">标签筛选:</span>
+                    <!-- 标签将动态生成 -->
+                </div>
+                <div class="sort-selector">
+                    <select id="sortSelector">
+                        <option value="newest">最新发布</option>
+                        <option value="popular">最多阅读</option>
+                        <option value="liked">最多点赞</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div id="tagCloud" class="tag-cloud">
+                <!-- 标签云将动态生成 -->
+            </div>
+            
+            <div id="postsContainer" class="posts-grid">
+                <!-- 文章列表将通过JavaScript动态生成 -->
+            </div>
+            
+            <div id="loadMoreContainer" class="load-more-container">
+                <button id="loadMoreBtn" class="btn btn-secondary">加载更多</button>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2025 简易博客平台. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script src="/src/scripts/utils.js"></script>
+    <script src="/src/scripts/square.js"></script>
+</body>
+</html>

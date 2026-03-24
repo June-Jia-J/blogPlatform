@@ -13,8 +13,10 @@
             <a href="index.html" class="logo">简易博客</a>
             <nav class="nav">
                 <a href="index.html" class="nav-link">首页</a>
+                <a href="square.html" class="nav-link">广场</a>
                 <a href="dashboard.html" class="nav-link">我的博客</a>
                 <button id="logoutBtn" class="nav-link btn-link">退出登录</button>
+                <button id="themeToggle" class="theme-toggle" title="切换主题">🌙</button>
             </nav>
         </div>
     </header>
@@ -26,14 +28,42 @@
                 <form id="blogForm">
                     <div class="form-group">
                         <label for="blogTitle">标题</label>
-                        <input type="text" id="blogTitle" name="title" required>
+                        <input type="text" id="blogTitle" name="title" required placeholder="输入博客标题">
                     </div>
+                    
                     <div class="form-group">
-                        <label for="blogContent">内容</label>
-                        <textarea id="blogContent" name="content" rows="10" required></textarea>
+                        <label>封面图片</label>
+                        <div class="cover-upload-area">
+                            <input type="file" id="coverImageUpload" accept="image/*" style="display: none;">
+                            <img id="coverPreview" src="" alt="封面预览" style="display: none; max-width: 300px; margin-bottom: 10px;">
+                            <button type="button" class="btn btn-secondary" onclick="document.getElementById('coverImageUpload').click()">
+                                上传封面图片
+                            </button>
+                            <span class="upload-note">支持 JPG、PNG、GIF，最大 5MB（纯前端预览用 Base64，生产环境建议使用后端上传）</span>
+                        </div>
+                        <input type="hidden" id="blogCover" name="coverImage">
                     </div>
+                    
+                    <div class="form-group">
+                        <label for="blogTags">标签</label>
+                        <div id="tagsContainer" class="tags-container"></div>
+                        <input type="text" id="blogTags" placeholder="输入标签后按 Enter 或逗号添加">
+                    </div>
+                    
+                    <div class="form-group">
+                        <div class="editor-header">
+                            <label for="blogContent">内容 <small class="markdown-hint">支持 Markdown 语法</small></label>
+                            <button type="button" id="previewToggle" class="btn btn-sm btn-secondary">预览</button>
+                        </div>
+                        <textarea id="blogContent" name="content" rows="15" placeholder="支持 Markdown 语法..."></textarea>
+                        <div id="previewPanel" class="preview-panel" style="display: none;">
+                            <div id="previewContent" class="markdown-content"></div>
+                        </div>
+                    </div>
+                    
                     <div class="form-actions">
-                        <button type="submit" class="btn btn-primary">保存</button>
+                        <button type="button" id="saveDraftBtn" class="btn btn-secondary">保存草稿</button>
+                        <button type="button" id="publishBtn" class="btn btn-primary">发布</button>
                         <a href="dashboard.html" class="btn btn-secondary">取消</a>
                     </div>
                 </form>
@@ -47,6 +77,7 @@
         </div>
     </footer>
 
+    <script src="/src/scripts/utils.js"></script>
     <script src="/src/scripts/post.js"></script>
 </body>
 </html>

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文章详情 - 简易博客平台</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23007bff' rx='10'/%3E%3Ctext x='50' y='70' font-family='Arial, sans-serif' font-size='60' font-weight='bold' fill='white' text-anchor='middle'%3E博%3C/text%3E%3C/svg%3E">
+    <link rel="stylesheet" href="/src/styles/main.css">
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <a href="index.html" class="logo">简易博客</a>
+            <nav class="nav">
+                <a href="index.html" class="nav-link">首页</a>
+                <a href="square.html" class="nav-link">广场</a>
+                <a href="login.html" class="nav-link" id="loginLink">登录</a>
+                <button id="themeToggle" class="theme-toggle" title="切换主题">🌙</button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="main">
+        <div class="container">
+            <article id="postContent" class="post-full">
+                <!-- 文章内容将通过JavaScript动态生成 -->
+            </article>
+            
+            <section class="comments-section" id="commentsSection" style="display: none;">
+                <h3>评论 (<span id="commentCount">0</span>)</h3>
+                <form id="commentForm" class="comment-form" style="display: none;">
+                    <div class="form-group">
+                        <textarea id="commentContent" rows="3" placeholder="写下你的评论..." required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">发表评论</button>
+                </form>
+                <div id="commentsList" class="comments-list">
+                    <!-- 评论列表将通过JavaScript动态生成 -->
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2025 简易博客平台. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script src="/src/scripts/utils.js"></script>
+    <script src="/src/scripts/post-detail.js"></script>
+</body>
+</html>

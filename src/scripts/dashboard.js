@@ -1,92 +1,139 @@
-// 检查用户是否登录
-const checkLogin = () => {
-    const currentUser = JSON.parse(localStorage.getItem('currentUser'));
-    if (!currentUser) {
-        window.location.href = 'login.html';
-        return null;
-    }
-    return currentUser;
-};
+// ============================================
+// 仪表盘脚本
+// ============================================
 
-// 获取当前登录用户
-const currentUser = checkLogin();
-if (!currentUser) {
-    // 用户未登录，已跳转到登录页，停止执行后续代码
-} else {
+let currentFilter = 'all';
+let currentPage = 1;
+const POSTS_PER_PAGE = 10;
 
-// 退出登录功能
-const logoutBtn = document.getElementById('logoutBtn');
-if (logoutBtn) {
-    logoutBtn.addEventListener('click', () => {
-        localStorage.removeItem('currentUser');
-        window.location.href = 'index.html';
+document.addEventListener('DOMContentLoaded', () => {
+    // 检查登录状态
+    const user = AuthManager.checkAuth();
+    if (!user) return;
+    
+    // 初始化布局
+    LayoutComponents.init();
+    
+    // 初始化筛选器
+    initFilters();
+    
+    // 渲染博客列表
+    renderBlogs();
+});
+
+/**
+ * 初始化筛选器
+ */
+function initFilters() {
+    const filterButtons = document.querySelectorAll('.filter-btn');
+    filterButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            filterButtons.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            currentFilter = btn.dataset.filter;
+            currentPage = 1;
+            renderBlogs();
+        });
     });
 }
 
-// 渲染博客列表
-const renderBlogs = () => {
+/**
+ * 渲染博客列表
+ */
+function renderBlogs() {
     const blogList = document.getElementById('blogList');
     if (!blogList) return;
     
-    // 从localStorage获取所有博客
-    const blogs = JSON.parse(localStorage.getItem('blogPosts')) || [];
+    const user = AuthManager.getCurrentUser();
+    if (!user) return;
+    
+    // 获取所有博客
+    const blogs = StorageManager.get(StorageManager.KEYS.POSTS, []);
     
     // 过滤当前用户的博客
-    const userBlogs = blogs.filter(blog => blog.userId === currentUser.id);
+    let userBlogs = blogs.filter(blog => blog.userId === user.id);
+    
+    // 按状态筛选
+    if (currentFilter !== 'all') {
+        userBlogs = userBlogs.filter(blog => blog.status === currentFilter);
+    }
+    
+    // 按更新时间排序（最新的在前）
+    userBlogs.sort((a, b) => b.updatedAt - a.updatedAt);
+    
+    // 分页
+    const totalPosts = userBlogs.length;
+    const totalPages = Math.ceil(totalPosts / POSTS_PER_PAGE);
+    const startIndex = (currentPage - 1) * POSTS_PER_PAGE;
+    const paginatedBlogs = userBlogs.slice(startIndex, startIndex + POSTS_PER_PAGE);
     
     // 清空博客列表
     blogList.innerHTML = '';
     
     // 如果没有博客，显示提示
-    if (userBlogs.length === 0) {
-        blogList.innerHTML = '<p>您还没有发布任何博客，点击"写新博客"开始创作吧！</p>';
+    if (paginatedBlogs.length === 0) {
+        blogList.innerHTML = `
+            <p style="text-align: center; padding: 3rem; color: var(--text-secondary);">
+                ${currentFilter === 'all' 
+                    ? '您还没有发布任何博客，点击"写新博客"开始创作吧！' 
+                    : `暂无${currentFilter === 'published' ? '已发布' : '草稿'}文章`}
+            </p>
+        `;
+        document.getElementById('paginationContainer').innerHTML = '';
         return;
     }
     
     // 渲染每个博客
-    userBlogs.forEach(blog => {
+    paginatedBlogs.forEach(blog => {
         const blogCard = document.createElement('div');
-        blogCard.className = 'blog-card';
-        
-        const excerpt = blog.content.substring(0, 150) + (blog.content.length > 150 ? '...' : '');
-        
-        blogCard.innerHTML = `
-            <h3>${blog.title}</h3>
-            <div class="blog-meta">发布于: ${new Date(blog.createdAt).toLocaleString()}</div>
-            <div class="blog-excerpt">${excerpt}</div>
-            <div class="blog-actions">
-                <a href="create-edit-post.html?id=${blog.id}" class="btn btn-primary">编辑</a>
-                <button class="btn btn-secondary delete-btn" data-id="${blog.id}">删除</button>
-            </div>
-        `;
-        
-        // 添加删除按钮事件
-        const deleteBtn = blogCard.querySelector('.delete-btn');
-        deleteBtn.addEventListener('click', () => deleteBlog(blog.id));
-        
-        blogList.appendChild(blogCard);
+        blogCard.innerHTML = BlogCardComponent.render(blog, {
+            showActions: true,
+            showAuthor: false,
+            excerptLength: 150
+        });
+        blogList.appendChild(blogCard.firstElementChild);
     });
-};
-
-// 删除博客功能
-const deleteBlog = (blogId) => {
-    if (confirm('确定要删除这篇博客吗？')) {
-        // 从localStorage获取所有博客
-        const blogs = JSON.parse(localStorage.getItem('blogPosts')) || [];
-        
-        // 过滤掉要删除的博客
-        const updatedBlogs = blogs.filter(blog => blog.id !== blogId);
-        
-        // 保存更新后的博客列表
-        localStorage.setItem('blogPosts', JSON.stringify(updatedBlogs));
-        
-        // 重新渲染博客列表
+    
+    // 绑定删除按钮事件
+    document.querySelectorAll('.delete-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const blogId = parseInt(btn.dataset.id);
+            deleteBlog(blogId);
+        });
+    });
+    
+    // 渲染分页
+    PaginationComponent.render('paginationContainer', currentPage, totalPages, (page) => {
+        currentPage = page;
         renderBlogs();
-        
-        alert('博客已删除！');
-    }
-};
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+}
 
-// 页面加载完成后渲染博客列表
-document.addEventListener('DOMContentLoaded', renderBlogs);
+/**
+ * 删除博客
+ */
+function deleteBlog(blogId) {
+    if (!confirm(I18n.t('msg.confirmDelete'))) return;
+    
+    // 从 localStorage 获取所有博客
+    const blogs = StorageManager.get(StorageManager.KEYS.POSTS, []);
+    
+    // 过滤掉要删除的博客
+    const updatedBlogs = blogs.filter(blog => blog.id !== blogId);
+    
+    // 保存更新后的博客列表
+    StorageManager.set(StorageManager.KEYS.POSTS, updatedBlogs);
+    
+    // 同时删除相关评论
+    const comments = StorageManager.get(StorageManager.KEYS.COMMENTS, {});
+    if (comments[blogId]) {
+        delete comments[blogId];
+        StorageManager.set(StorageManager.KEYS.COMMENTS, comments);
+    }
+    
+    // 重新渲染博客列表
+    renderBlogs();
+    
+    ToastComponent.success('博客已删除！');
 }

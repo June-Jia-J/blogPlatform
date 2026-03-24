@@ -3,51 +3,56 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="注册简易博客平台账号">
     <title>注册 - 简易博客平台</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23007bff' rx='10'/%3E%3Ctext x='50' y='70' font-family='Arial, sans-serif' font-size='60' font-weight='bold' fill='white' text-anchor='middle'%3E博%3C/text%3E%3C/svg%3E">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#007bff">
     <link rel="stylesheet" href="/src/styles/main.css">
 </head>
 <body>
-    <header class="header">
-        <div class="container">
-            <a href="index.html" class="logo">简易博客</a>
-            <nav class="nav">
-                <a href="index.html" class="nav-link">首页</a>
-                <a href="login.html" class="nav-link">登录</a>
-            </nav>
-        </div>
-    </header>
+    <header id="header-container" class="header"></header>
 
     <main class="main">
         <div class="container">
             <section class="auth-form">
-                <h2>注册</h2>
+                <h2 data-i18n="nav.register">注册</h2>
                 <form id="registerForm">
                     <div class="form-group">
-                        <label for="registerUsername">用户名</label>
-                        <input type="text" id="registerUsername" name="username" required>
+                        <label for="registerUsername" data-i18n="form.username">用户名</label>
+                        <input type="text" id="registerUsername" name="username" required autocomplete="username">
                     </div>
                     <div class="form-group">
-                        <label for="registerEmail">邮箱</label>
-                        <input type="email" id="registerEmail" name="email" required>
+                        <label for="registerEmail" data-i18n="form.email">邮箱</label>
+                        <input type="email" id="registerEmail" name="email" required autocomplete="email">
                     </div>
                     <div class="form-group">
-                        <label for="registerPassword">密码</label>
-                        <input type="password" id="registerPassword" name="password" required>
+                        <label for="registerPassword" data-i18n="form.password">密码</label>
+                        <input type="password" id="registerPassword" name="password" required autocomplete="new-password">
+                        <p class="help-text">密码至少6位，需包含字母和数字</p>
+                        <div id="passwordStrength" class="password-strength"></div>
                     </div>
-                    <button type="submit" class="btn btn-primary">注册</button>
+                    <button type="submit" class="btn btn-primary btn-lg" data-i18n="nav.register">注册</button>
                 </form>
-                <p class="auth-link">已有账号？<a href="login.html">立即登录</a></p>
+                <p class="auth-link">
+                    <span>已有账号？</span>
+                    <a href="login.html" data-i18n="nav.login">立即登录</a>
+                </p>
+                
+                <!-- 安全提示 -->
+                <div class="security-notice mt-3" style="padding: 1rem; background: var(--bg-secondary); border-radius: var(--radius-sm); font-size: 0.875rem; color: var(--text-secondary);">
+                    <p><strong>⚠️ 安全提示</strong></p>
+                    <p>当前为纯前端演示版本，密码以明文形式存储在浏览器 localStorage 中。</p>
+                    <p>请勿使用真实密码！后续可迁移至后端服务进行安全哈希存储。</p>
+                </div>
             </section>
         </div>
     </main>
 
-    <footer class="footer">
-        <div class="container">
-            <p>&copy; 2025 简易博客平台. All rights reserved.</p>
-        </div>
-    </footer>
+    <footer id="footer-container" class="footer"></footer>
 
+    <script src="/src/scripts/utils.js"></script>
+    <script src="/src/scripts/components.js"></script>
     <script src="/src/scripts/auth.js"></script>
 </body>
 </html>

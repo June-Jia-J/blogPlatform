@@ -1,29 +1,7 @@
-// 检查用户是否登录
-const checkLogin = () => {
-    const currentUser = JSON.parse(localStorage.getItem('currentUser'));
-    if (!currentUser) {
-        window.location.href = 'login.html';
-        return null;
-    }
-    return currentUser;
-};
-
-// 获取当前登录用户
-const currentUser = checkLogin();
+const currentUser = checkAuth();
 if (!currentUser) {
-    // 用户未登录，已跳转到登录页，停止执行后续代码
 } else {
 
-// 退出登录功能
-const logoutBtn = document.getElementById('logoutBtn');
-if (logoutBtn) {
-    logoutBtn.addEventListener('click', () => {
-        localStorage.removeItem('currentUser');
-        window.location.href = 'index.html';
-    });
-}
-
-// 从URL获取博客ID
 const getBlogIdFromUrl = () => {
     const urlParams = new URLSearchParams(window.location.search);
     return urlParams.get('id');
@@ -31,75 +9,230 @@ const getBlogIdFromUrl = () => {
 
 const blogId = getBlogIdFromUrl();
 
-// 如果是编辑模式，加载博客内容
+const markdownInput = document.getElementById('blogContent');
+const markdownPreview = document.getElementById('markdownPreview');
+const blogForm = document.getElementById('blogForm');
+const coverImageInput = document.getElementById('blogCoverImage');
+const coverPreview = document.getElementById('coverPreview');
+const saveDraftBtn = document.getElementById('saveDraftBtn');
+const publishBtn = document.getElementById('publishBtn');
+
+if (markdownInput && markdownPreview) {
+    const updatePreview = debounce(() => {
+        const content = markdownInput.value;
+        markdownPreview.innerHTML = markdown.render(content);
+    }, 300);
+    
+    markdownInput.addEventListener('input', updatePreview);
+    updatePreview();
+}
+
+if (coverImageInput && coverPreview) {
+    coverImageInput.addEventListener('input', () => {
+        const url = coverImageInput.value.trim();
+        if (url) {
+            coverPreview.innerHTML = `<img src="${xss.escapeHtml(url)}" alt="封面预览" onerror="this.parentElement.innerHTML=''">`;
+        } else {
+            coverPreview.innerHTML = '';
+        }
+    });
+}
+
+const editorToolbar = document.querySelector('.editor-toolbar');
+if (editorToolbar && markdownInput) {
+    editorToolbar.addEventListener('click', (e) => {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        
+        const action = btn.dataset.action;
+        const start = markdownInput.selectionStart;
+        const end = markdownInput.selectionEnd;
+        const text = markdownInput.value;
+        const selectedText = text.substring(start, end);
+        
+        let insertion = '';
+        let newCursorPos = start;
+        
+        switch (action) {
+            case 'bold':
+                insertion = `**${selectedText || '粗体文本'}**`;
+                newCursorPos = start + 2;
+                break;
+            case 'italic':
+                insertion = `*${selectedText || '斜体文本'}*`;
+                newCursorPos = start + 1;
+                break;
+            case 'heading':
+                insertion = `## ${selectedText || '标题'}`;
+                newCursorPos = start + 3;
+                break;
+            case 'link':
+                insertion = `[${selectedText || '链接文本'}](url)`;
+                newCursorPos = start + 1;
+                break;
+            case 'image':
+                insertion = `![${selectedText || '图片描述'}](image-url)`;
+                newCursorPos = start + 2;
+                break;
+            case 'code':
+                if (selectedText.includes('\n')) {
+                    insertion = `\`\`\`\n${selectedText || '代码'}\n\`\`\``;
+                } else {
+                    insertion = `\`${selectedText || '代码'}\``;
+                }
+                newCursorPos = start + 1;
+                break;
+            case 'quote':
+                insertion = `> ${selectedText || '引用文本'}`;
+                newCursorPos = start + 2;
+                break;
+            case 'list':
+                insertion = `- ${selectedText || '列表项'}`;
+                newCursorPos = start + 2;
+                break;
+        }
+        
+        markdownInput.value = text.substring(0, start) + insertion + text.substring(end);
+        
+        setTimeout(() => {
+            markdownInput.focus();
+            if (selectedText) {
+                markdownInput.setSelectionRange(start + insertion.length, start + insertion.length);
+            } else {
+                markdownInput.setSelectionRange(newCursorPos, newCursorPos + (action === 'bold' || action === 'italic' ? 4 : 0));
+            }
+        }, 0);
+        
+        markdownInput.dispatchEvent(new Event('input'));
+    });
+}
+
 const loadBlogContent = () => {
     if (!blogId) return;
     
-    // 从localStorage获取所有博客
-    const blogs = JSON.parse(localStorage.getItem('blogPosts')) || [];
+    const posts = api.posts();
+    const post = posts.find(b => b.id === parseInt(blogId));
     
-    // 找到要编辑的博客
-    const blog = blogs.find(b => b.id === parseInt(blogId));
-    
-    if (blog) {
-        // 更新表单标题
-        const formTitle = document.getElementById('formTitle');
-        if (formTitle) {
-            formTitle.textContent = '编辑博客';
+    if (post) {
+        if (post.userId !== currentUser.id) {
+            alert('您没有权限编辑这篇文章');
+            window.location.href = 'dashboard.html';
+            return;
         }
         
-        // 填充表单内容
-        document.getElementById('blogTitle').value = blog.title;
-        document.getElementById('blogContent').value = blog.content;
+        const formTitle = document.getElementById('formTitle');
+        if (formTitle) {
+            formTitle.textContent = i18n.t('blog.edit');
+        }
+        
+        document.getElementById('blogTitle').value = post.title || '';
+        document.getElementById('blogContent').value = post.content || '';
+        document.getElementById('blogTags').value = (post.tags || []).join(', ');
+        
+        if (post.coverImage) {
+            document.getElementById('blogCoverImage').value = post.coverImage;
+            coverPreview.innerHTML = `<img src="${xss.escapeHtml(post.coverImage)}" alt="封面预览" onerror="this.parentElement.innerHTML=''">`;
+        }
+        
+        if (markdownPreview) {
+            markdownPreview.innerHTML = markdown.render(post.content || '');
+        }
+        
+        if (post.status === 'draft') {
+            publishBtn.textContent = i18n.t('blog.publish');
+        }
     }
 };
 
-// 表单提交事件
-const blogForm = document.getElementById('blogForm');
+const savePost = (status = 'published') => {
+    const title = document.getElementById('blogTitle').value.trim();
+    const content = document.getElementById('blogContent').value;
+    const tagsInput = document.getElementById('blogTags').value;
+    const coverImage = document.getElementById('blogCoverImage').value.trim();
+    
+    if (!title) {
+        alert('请输入标题');
+        return false;
+    }
+    
+    if (!content.trim()) {
+        alert('请输入内容');
+        return false;
+    }
+    
+    const tags = tagsInput 
+        ? tagsInput.split(',').map(t => t.trim()).filter(t => t)
+        : [];
+    
+    let posts = api.posts();
+    
+    if (blogId) {
+        const postIndex = posts.findIndex(b => b.id === parseInt(blogId));
+        if (postIndex !== -1) {
+            posts[postIndex] = {
+                ...posts[postIndex],
+                title,
+                content,
+                tags,
+                coverImage,
+                status,
+                updatedAt: Date.now()
+            };
+            
+            if (status === 'published' && posts[postIndex].status === 'draft') {
+                posts[postIndex].publishedAt = Date.now();
+            }
+        }
+    } else {
+        const newPost = {
+            id: api.generateId(),
+            userId: currentUser.id,
+            title,
+            content,
+            tags,
+            coverImage,
+            status,
+            views: 0,
+            likes: 0,
+            favorites: 0,
+            createdAt: Date.now(),
+            updatedAt: Date.now()
+        };
+        
+        if (status === 'published') {
+            newPost.publishedAt = Date.now();
+        }
+        
+        posts.push(newPost);
+    }
+    
+    api.savePosts(posts);
+    return true;
+};
+
 if (blogForm) {
     blogForm.addEventListener('submit', (e) => {
         e.preventDefault();
         
-        const title = document.getElementById('blogTitle').value;
-        const content = document.getElementById('blogContent').value;
-        
-        // 从localStorage获取所有博客
-        let blogs = JSON.parse(localStorage.getItem('blogPosts')) || [];
-        
-        if (blogId) {
-            // 编辑模式
-            const blogIndex = blogs.findIndex(b => b.id === parseInt(blogId));
-            if (blogIndex !== -1) {
-                blogs[blogIndex] = {
-                    ...blogs[blogIndex],
-                    title,
-                    content,
-                    updatedAt: Date.now()
-                };
-            }
-        } else {
-            // 创建模式
-            const newBlog = {
-                id: Date.now(),
-                userId: currentUser.id,
-                title,
-                content,
-                createdAt: Date.now(),
-                updatedAt: Date.now()
-            };
-            blogs.push(newBlog);
+        if (savePost('published')) {
+            toast.success(i18n.t('dashboard.published'));
+            setTimeout(() => {
+                window.location.href = 'dashboard.html';
+            }, 500);
         }
-        
-        // 保存博客到localStorage
-        localStorage.setItem('blogPosts', JSON.stringify(blogs));
-        
-        // 跳转到个人中心
-        alert(blogId ? '博客已更新！' : '博客已发布！');
-        window.location.href = 'dashboard.html';
     });
 }
 
-// 页面加载完成后加载博客内容（如果是编辑模式）
-document.addEventListener('DOMContentLoaded', loadBlogContent);
+if (saveDraftBtn) {
+    saveDraftBtn.addEventListener('click', () => {
+        if (savePost('draft')) {
+            toast.success(i18n.t('dashboard.savedDraft'));
+            setTimeout(() => {
+                window.location.href = 'dashboard.html';
+            }, 500);
+        }
+    });
 }
 
+document.addEventListener('DOMContentLoaded', loadBlogContent);
+}

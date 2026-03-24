@@ -3,21 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>写博客 - 简易博客平台</title>
+    <title>写博客 - 博客平台</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23007bff' rx='10'/%3E%3Ctext x='50' y='70' font-family='Arial, sans-serif' font-size='60' font-weight='bold' fill='white' text-anchor='middle'%3E博%3C/text%3E%3C/svg%3E">
     <link rel="stylesheet" href="/src/styles/main.css">
 </head>
 <body>
-    <header class="header">
-        <div class="container">
-            <a href="index.html" class="logo">简易博客</a>
-            <nav class="nav">
-                <a href="index.html" class="nav-link">首页</a>
-                <a href="dashboard.html" class="nav-link">我的博客</a>
-                <button id="logoutBtn" class="nav-link btn-link">退出登录</button>
-            </nav>
-        </div>
-    </header>
+    <header class="header" id="header"></header>
 
     <main class="main">
         <div class="container">
@@ -25,29 +16,59 @@
                 <h2 id="formTitle">写新博客</h2>
                 <form id="blogForm">
                     <div class="form-group">
-                        <label for="blogTitle">标题</label>
-                        <input type="text" id="blogTitle" name="title" required>
+                        <label for="blogTitle" data-i18n="blog.title">标题</label>
+                        <input type="text" id="blogTitle" name="title" required maxlength="100">
                     </div>
+                    
                     <div class="form-group">
-                        <label for="blogContent">内容</label>
-                        <textarea id="blogContent" name="content" rows="10" required></textarea>
+                        <label for="blogCoverImage" data-i18n="blog.coverImage">封面图</label>
+                        <input type="text" id="blogCoverImage" name="coverImage" placeholder="输入图片URL（可选）">
+                        <p class="help-text" data-i18n="blog.coverImageTip">输入图片URL或拖拽上传（本地预览模式下限制500KB）</p>
+                        <div id="coverPreview" class="cover-image-preview"></div>
                     </div>
+                    
+                    <div class="form-group">
+                        <label for="blogTags" data-i18n="blog.tags">标签</label>
+                        <input type="text" id="blogTags" name="tags" placeholder="多个标签用逗号分隔">
+                        <p class="help-text" data-i18n="blog.tagsTip">多个标签用逗号分隔</p>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label data-i18n="blog.content">内容</label>
+                        <p class="help-text" data-i18n="blog.markdownTip">支持 Markdown 语法</p>
+                        <div class="editor-toolbar">
+                            <button type="button" data-action="bold" title="粗体"><b>B</b></button>
+                            <button type="button" data-action="italic" title="斜体"><i>I</i></button>
+                            <button type="button" data-action="heading" title="标题">H</button>
+                            <button type="button" data-action="link" title="链接">🔗</button>
+                            <button type="button" data-action="image" title="图片">🖼️</button>
+                            <button type="button" data-action="code" title="代码">{'<>'}</button>
+                            <button type="button" data-action="quote" title="引用">"</button>
+                            <button type="button" data-action="list" title="列表">•</button>
+                        </div>
+                        <div class="markdown-editor">
+                            <textarea id="blogContent" name="content" class="markdown-input" placeholder="在这里写下你的想法..." required></textarea>
+                            <div id="markdownPreview" class="markdown-preview"></div>
+                        </div>
+                    </div>
+                    
                     <div class="form-actions">
-                        <button type="submit" class="btn btn-primary">保存</button>
-                        <a href="dashboard.html" class="btn btn-secondary">取消</a>
+                        <button type="submit" class="btn btn-primary" id="publishBtn" data-i18n="blog.publish">发布</button>
+                        <button type="button" class="btn btn-secondary" id="saveDraftBtn" data-i18n="blog.saveDraft">存为草稿</button>
+                        <a href="dashboard.html" class="btn btn-outline" data-i18n="blog.cancel">取消</a>
                     </div>
                 </form>
             </section>
         </div>
     </main>
 
-    <footer class="footer">
-        <div class="container">
-            <p>&copy; 2025 简易博客平台. All rights reserved.</p>
-        </div>
-    </footer>
+    <footer class="footer" id="footer"></footer>
 
+    <script src="/src/scripts/utils.js"></script>
+    <script src="/src/scripts/layout.js"></script>
     <script src="/src/scripts/post.js"></script>
+    <script>
+        layout.init({ logoText: '博客平台' });
+    </script>
 </body>
 </html>
-

@@ -1,92 +1,105 @@
-// 检查用户是否登录
-const checkLogin = () => {
-    const currentUser = JSON.parse(localStorage.getItem('currentUser'));
-    if (!currentUser) {
-        window.location.href = 'login.html';
-        return null;
-    }
-    return currentUser;
-};
-
-// 获取当前登录用户
-const currentUser = checkLogin();
+const currentUser = checkAuth();
 if (!currentUser) {
-    // 用户未登录，已跳转到登录页，停止执行后续代码
 } else {
 
-// 退出登录功能
-const logoutBtn = document.getElementById('logoutBtn');
-if (logoutBtn) {
-    logoutBtn.addEventListener('click', () => {
-        localStorage.removeItem('currentUser');
-        window.location.href = 'index.html';
+let currentFilter = 'all';
+
+const filterTabs = document.querySelectorAll('.filter-tab');
+if (filterTabs) {
+    filterTabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            filterTabs.forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            currentFilter = tab.dataset.filter;
+            renderBlogs();
+        });
     });
 }
 
-// 渲染博客列表
 const renderBlogs = () => {
     const blogList = document.getElementById('blogList');
     if (!blogList) return;
     
-    // 从localStorage获取所有博客
-    const blogs = JSON.parse(localStorage.getItem('blogPosts')) || [];
+    const posts = api.posts();
+    let userPosts = posts.filter(post => post.userId === currentUser.id);
     
-    // 过滤当前用户的博客
-    const userBlogs = blogs.filter(blog => blog.userId === currentUser.id);
+    if (currentFilter === 'published') {
+        userPosts = userPosts.filter(post => post.status === 'published');
+    } else if (currentFilter === 'draft') {
+        userPosts = userPosts.filter(post => post.status === 'draft');
+    }
     
-    // 清空博客列表
+    userPosts.sort((a, b) => b.updatedAt - a.updatedAt);
+    
     blogList.innerHTML = '';
     
-    // 如果没有博客，显示提示
-    if (userBlogs.length === 0) {
-        blogList.innerHTML = '<p>您还没有发布任何博客，点击"写新博客"开始创作吧！</p>';
+    if (userPosts.length === 0) {
+        blogList.innerHTML = `
+            <div class="empty-state">
+                <p>${i18n.t('dashboard.noBlogs')}</p>
+                <a href="create-edit-post.html" class="btn btn-primary" data-i18n="blog.createNew">${i18n.t('blog.createNew')}</a>
+            </div>
+        `;
         return;
     }
     
-    // 渲染每个博客
-    userBlogs.forEach(blog => {
+    userPosts.forEach(post => {
         const blogCard = document.createElement('div');
         blogCard.className = 'blog-card';
         
-        const excerpt = blog.content.substring(0, 150) + (blog.content.length > 150 ? '...' : '');
+        const statusClass = post.status === 'draft' ? 'status-draft' : 'status-published';
+        const statusText = post.status === 'draft' ? i18n.t('blog.draft') : i18n.t('blog.published');
+        
+        const tagsHtml = (post.tags || []).slice(0, 3).map(tag => 
+            `<span class="tag">${xss.escapeHtml(tag)}</span>`
+        ).join('');
+        
+        const coverHtml = post.coverImage ? 
+            `<img src="${xss.escapeHtml(post.coverImage)}" alt="封面" class="blog-cover" onerror="this.style.display='none'">` : '';
+        
+        const date = post.status === 'published' && post.publishedAt 
+            ? formatDateTime(post.publishedAt) 
+            : formatDateTime(post.updatedAt);
         
         blogCard.innerHTML = `
-            <h3>${blog.title}</h3>
-            <div class="blog-meta">发布于: ${new Date(blog.createdAt).toLocaleString()}</div>
-            <div class="blog-excerpt">${excerpt}</div>
+            ${coverHtml}
+            <h3>${xss.escapeHtml(post.title)}</h3>
+            <div class="blog-meta">
+                <span>${date}</span>
+                <span class="status-badge ${statusClass}">${statusText}</span>
+                ${tagsHtml}
+            </div>
+            <div class="blog-excerpt">${xss.escapeHtml(getExcerpt(post.content, 200))}</div>
             <div class="blog-actions">
-                <a href="create-edit-post.html?id=${blog.id}" class="btn btn-primary">编辑</a>
-                <button class="btn btn-secondary delete-btn" data-id="${blog.id}">删除</button>
+                <a href="create-edit-post.html?id=${post.id}" class="btn btn-primary btn-sm" data-i18n="blog.edit">${i18n.t('blog.edit')}</a>
+                ${post.status === 'draft' ? `<a href="post.html?id=${post.id}" class="btn btn-secondary btn-sm">预览</a>` : ''}
+                <button class="btn btn-danger btn-sm delete-btn" data-id="${post.id}" data-i18n="blog.delete">${i18n.t('blog.delete')}</button>
             </div>
         `;
         
-        // 添加删除按钮事件
         const deleteBtn = blogCard.querySelector('.delete-btn');
-        deleteBtn.addEventListener('click', () => deleteBlog(blog.id));
+        deleteBtn.addEventListener('click', () => deleteBlog(post.id));
         
         blogList.appendChild(blogCard);
     });
+    
+    i18n.updatePageTexts();
 };
 
-// 删除博客功能
-const deleteBlog = (blogId) => {
-    if (confirm('确定要删除这篇博客吗？')) {
-        // 从localStorage获取所有博客
-        const blogs = JSON.parse(localStorage.getItem('blogPosts')) || [];
+const deleteBlog = (postId) => {
+    confirmDialog(i18n.t('dashboard.confirmDelete'), () => {
+        const posts = api.posts();
+        const updatedPosts = posts.filter(blog => blog.id !== postId);
+        api.savePosts(updatedPosts);
         
-        // 过滤掉要删除的博客
-        const updatedBlogs = blogs.filter(blog => blog.id !== blogId);
+        const comments = api.comments();
+        const updatedComments = comments.filter(c => c.postId !== postId);
+        api.saveComments(updatedComments);
         
-        // 保存更新后的博客列表
-        localStorage.setItem('blogPosts', JSON.stringify(updatedBlogs));
-        
-        // 重新渲染博客列表
+        toast.success(i18n.t('dashboard.deleted'));
         renderBlogs();
-        
-        alert('博客已删除！');
-    }
+    });
 };
 
-// 页面加载完成后渲染博客列表
 document.addEventListener('DOMContentLoaded', renderBlogs);
 }

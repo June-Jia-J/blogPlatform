@@ -1,105 +1,245 @@
-// 检查用户是否登录
+let currentPostStatus = 'draft';
+let previewMode = false;
+let currentUser = null;
+let blogId = null;
+
 const checkLogin = () => {
-    const currentUser = JSON.parse(localStorage.getItem('currentUser'));
-    if (!currentUser) {
+    const user = DataService.getCurrentUser();
+    if (!user) {
         window.location.href = 'login.html';
         return null;
     }
-    return currentUser;
+    return user;
 };
 
-// 获取当前登录用户
-const currentUser = checkLogin();
-if (!currentUser) {
-    // 用户未登录，已跳转到登录页，停止执行后续代码
-} else {
+const initEditor = () => {
+    const contentTextarea = document.getElementById('blogContent');
+    const previewToggle = document.getElementById('previewToggle');
+    const previewPanel = document.getElementById('previewPanel');
+    
+    if (contentTextarea && previewToggle) {
+        previewToggle.addEventListener('click', () => {
+            previewMode = !previewMode;
+            if (previewMode) {
+                previewToggle.textContent = '返回编辑';
+                previewPanel.style.display = 'block';
+                contentTextarea.style.display = 'none';
+                MarkdownRenderer.renderToElement(contentTextarea.value, 'previewContent');
+            } else {
+                previewToggle.textContent = '预览';
+                previewPanel.style.display = 'none';
+                contentTextarea.style.display = 'block';
+            }
+        });
+        
+        contentTextarea.addEventListener('input', CommonUtils.debounce(() => {
+            if (previewMode) {
+                MarkdownRenderer.renderToElement(contentTextarea.value, 'previewContent');
+            }
+        }, 300));
+    }
+    
+    const tagInput = document.getElementById('blogTags');
+    if (tagInput) {
+        tagInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ',') {
+                e.preventDefault();
+                addTag(tagInput.value.trim().replace(',', ''));
+                tagInput.value = '';
+            }
+        });
+    }
+};
 
-// 退出登录功能
-const logoutBtn = document.getElementById('logoutBtn');
-if (logoutBtn) {
-    logoutBtn.addEventListener('click', () => {
-        localStorage.removeItem('currentUser');
-        window.location.href = 'index.html';
+const addTag = (tagName) => {
+    if (!tagName) return;
+    
+    const tagsContainer = document.getElementById('tagsContainer');
+    const existingTags = Array.from(tagsContainer.querySelectorAll('.tag-item')).map(t => t.dataset.tag);
+    
+    if (existingTags.includes(tagName)) return;
+    
+    const tagElement = document.createElement('span');
+    tagElement.className = 'tag-item';
+    tagElement.dataset.tag = tagName;
+    tagElement.innerHTML = `
+        ${XSSUtils.escape(tagName)}
+        <button type="button" class="tag-remove">&times;</button>
+    `;
+    
+    tagElement.querySelector('.tag-remove').addEventListener('click', () => {
+        tagElement.remove();
     });
-}
-
-// 从URL获取博客ID
-const getBlogIdFromUrl = () => {
-    const urlParams = new URLSearchParams(window.location.search);
-    return urlParams.get('id');
+    
+    tagsContainer.appendChild(tagElement);
 };
 
-const blogId = getBlogIdFromUrl();
+const getTags = () => {
+    const tagsContainer = document.getElementById('tagsContainer');
+    return Array.from(tagsContainer.querySelectorAll('.tag-item')).map(t => t.dataset.tag);
+};
 
-// 如果是编辑模式，加载博客内容
 const loadBlogContent = () => {
     if (!blogId) return;
     
-    // 从localStorage获取所有博客
-    const blogs = JSON.parse(localStorage.getItem('blogPosts')) || [];
-    
-    // 找到要编辑的博客
-    const blog = blogs.find(b => b.id === parseInt(blogId));
-    
+    const blog = DataService.getPostById(blogId);
     if (blog) {
-        // 更新表单标题
         const formTitle = document.getElementById('formTitle');
         if (formTitle) {
             formTitle.textContent = '编辑博客';
         }
         
-        // 填充表单内容
-        document.getElementById('blogTitle').value = blog.title;
-        document.getElementById('blogContent').value = blog.content;
+        document.getElementById('blogTitle').value = blog.title || '';
+        document.getElementById('blogContent').value = blog.content || '';
+        document.getElementById('blogCover').value = blog.coverImage || '';
+        
+        if (blog.tags) {
+            blog.tags.forEach(tag => addTag(tag));
+        }
+        
+        currentPostStatus = blog.status || 'draft';
+        updateStatusButtons();
     }
 };
 
-// 表单提交事件
-const blogForm = document.getElementById('blogForm');
-if (blogForm) {
-    blogForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        
-        const title = document.getElementById('blogTitle').value;
-        const content = document.getElementById('blogContent').value;
-        
-        // 从localStorage获取所有博客
-        let blogs = JSON.parse(localStorage.getItem('blogPosts')) || [];
-        
-        if (blogId) {
-            // 编辑模式
-            const blogIndex = blogs.findIndex(b => b.id === parseInt(blogId));
-            if (blogIndex !== -1) {
-                blogs[blogIndex] = {
-                    ...blogs[blogIndex],
-                    title,
-                    content,
-                    updatedAt: Date.now()
+const updateStatusButtons = () => {
+    document.querySelectorAll('.btn-status').forEach(btn => {
+        btn.classList.remove('active');
+        if (btn.dataset.status === currentPostStatus) {
+            btn.classList.add('active');
+        }
+    });
+};
+
+const initStatusButtons = () => {
+    document.querySelectorAll('.btn-status').forEach(btn => {
+        btn.addEventListener('click', () => {
+            currentPostStatus = btn.dataset.status;
+            updateStatusButtons();
+        });
+    });
+};
+
+const initCoverImageUpload = () => {
+    const coverInput = document.getElementById('coverImageUpload');
+    const coverPreview = document.getElementById('coverPreview');
+    const coverUrlInput = document.getElementById('blogCover');
+    
+    if (coverInput && coverPreview) {
+        coverInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                if (file.size > 5 * 1024 * 1024) {
+                    alert('图片大小不能超过5MB');
+                    return;
+                }
+                
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const dataUrl = e.target.result;
+                    coverPreview.src = dataUrl;
+                    coverPreview.style.display = 'block';
+                    coverUrlInput.value = dataUrl;
                 };
+                reader.readAsDataURL(file);
             }
-        } else {
-            // 创建模式
-            const newBlog = {
-                id: Date.now(),
-                userId: currentUser.id,
+        });
+    }
+};
+
+const savePost = (status) => {
+    const title = document.getElementById('blogTitle').value.trim();
+    const content = document.getElementById('blogContent').value.trim();
+    const coverImage = document.getElementById('blogCover').value.trim();
+    const tags = getTags();
+    
+    if (!title) {
+        alert('请输入博客标题');
+        return false;
+    }
+    
+    if (!content) {
+        alert('请输入博客内容');
+        return false;
+    }
+    
+    let blogs = DataService.getPosts();
+    
+    if (blogId) {
+        const blogIndex = blogs.findIndex(b => b.id === parseInt(blogId));
+        if (blogIndex !== -1) {
+            blogs[blogIndex] = DataModels.Post.update(blogs[blogIndex], {
                 title,
                 content,
-                createdAt: Date.now(),
-                updatedAt: Date.now()
-            };
-            blogs.push(newBlog);
+                coverImage,
+                tags,
+                status
+            });
         }
-        
-        // 保存博客到localStorage
-        localStorage.setItem('blogPosts', JSON.stringify(blogs));
-        
-        // 跳转到个人中心
-        alert(blogId ? '博客已更新！' : '博客已发布！');
-        window.location.href = 'dashboard.html';
-    });
-}
+    } else {
+        const newBlog = DataModels.Post.create({
+            userId: currentUser.id,
+            title,
+            content,
+            coverImage,
+            tags,
+            status
+        });
+        blogs.push(newBlog);
+    }
+    
+    DataService.setPosts(blogs);
+    return true;
+};
 
-// 页面加载完成后加载博客内容（如果是编辑模式）
-document.addEventListener('DOMContentLoaded', loadBlogContent);
-}
+const initForm = () => {
+    const blogForm = document.getElementById('blogForm');
+    if (blogForm) {
+        blogForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+        });
+    }
+    
+    const saveDraftBtn = document.getElementById('saveDraftBtn');
+    const publishBtn = document.getElementById('publishBtn');
+    
+    if (saveDraftBtn) {
+        saveDraftBtn.addEventListener('click', () => {
+            if (savePost('draft')) {
+                alert('草稿已保存！');
+                window.location.href = 'dashboard.html';
+            }
+        });
+    }
+    
+    if (publishBtn) {
+        publishBtn.addEventListener('click', () => {
+            if (savePost('published')) {
+                alert(blogId ? '博客已更新并发布！' : '博客已发布！');
+                window.location.href = 'dashboard.html';
+            }
+        });
+    }
+    
+    const logoutBtn = document.getElementById('logoutBtn');
+    if (logoutBtn) {
+        logoutBtn.addEventListener('click', () => {
+            DataService.clearCurrentUser();
+            window.location.href = 'index.html';
+        });
+    }
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+    currentUser = checkLogin();
+    if (currentUser) {
+        blogId = CommonUtils.getUrlParam('id');
+        initEditor();
+        initStatusButtons();
+        initCoverImageUpload();
+        initForm();
+        loadBlogContent();
+    }
+});
+
 

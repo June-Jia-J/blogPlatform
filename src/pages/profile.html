@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人资料 - 简易博客平台</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23007bff' rx='10'/%3E%3Ctext x='50' y='70' font-family='Arial, sans-serif' font-size='60' font-weight='bold' fill='white' text-anchor='middle'%3E博%3C/text%3E%3C/svg%3E">
+    <link rel="stylesheet" href="/src/styles/main.css">
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <a href="index.html" class="logo">简易博客</a>
+            <nav class="nav">
+                <a href="index.html" class="nav-link">首页</a>
+                <a href="square.html" class="nav-link">广场</a>
+                <a href="dashboard.html" class="nav-link">我的博客</a>
+                <a href="profile.html" class="nav-link active">个人资料</a>
+                <button id="logoutBtn" class="nav-link btn-link">退出登录</button>
+                <button id="themeToggle" class="theme-toggle" title="切换主题">🌙</button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="main">
+        <div class="container">
+            <section class="profile-section">
+                <h2>个人资料设置</h2>
+                
+                <div class="profile-form">
+                    <div class="form-group">
+                        <label>当前头像</label>
+                        <div class="avatar-preview">
+                            <div id="currentAvatar" class="avatar-large">
+                                <!-- 头像将动态显示 -->
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="avatarUrl">头像URL</label>
+                        <input type="url" id="avatarUrl" placeholder="输入头像图片URL（可选）">
+                        <small>留空则使用默认头像</small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="nickname">昵称</label>
+                        <input type="text" id="nickname" placeholder="输入您的昵称">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="bio">个人简介</label>
+                        <textarea id="bio" rows="4" placeholder="介绍一下自己吧..."></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>账号信息</label>
+                        <div class="account-info">
+                            <p><strong>用户名：</strong><span id="displayUsername"></span></p>
+                            <p><strong>邮箱：</strong><span id="displayEmail"></span></p>
+                            <p><strong>注册时间：</strong><span id="displayCreatedAt"></span></p>
+                        </div>
+                    </div>
+                    
+                    <div class="security-notice">
+                        <h4>🔒 安全提示</h4>
+                        <p>当前使用 localStorage 存储用户数据，密码以明文存储。</p>
+                        <p>生产环境建议：</p>
+                        <ul>
+                            <li>使用后端服务存储用户数据</li>
+                            <li>使用 bcrypt 或类似算法对密码进行哈希存储</li>
+                            <li>使用 HTTPS 协议传输数据</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button type="button" id="saveProfileBtn" class="btn btn-primary">保存修改</button>
+                        <a href="dashboard.html" class="btn btn-secondary">返回</a>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2025 简易博客平台. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script src="/src/scripts/utils.js"></script>
+    <script src="/src/scripts/profile.js"></script>
+</body>
+</html>

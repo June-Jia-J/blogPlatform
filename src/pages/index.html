@@ -14,6 +14,7 @@
             <nav class="nav">
                 <a href="login.html" class="nav-link">登录</a>
                 <a href="register.html" class="nav-link">注册</a>
+                <button id="themeToggle" class="theme-toggle" title="切换主题">🌙</button>
             </nav>
         </div>
     </header>
@@ -26,6 +27,14 @@
                 <div class="hero-buttons">
                     <a href="register.html" class="btn btn-primary">立即注册</a>
                     <a href="login.html" class="btn btn-secondary">已有账号？登录</a>
+                    <a href="square.html" class="btn btn-outline">浏览广场</a>
+                </div>
+            </section>
+            
+            <section class="featured-posts">
+                <h3>热门文章</h3>
+                <div id="featuredPosts" class="posts-grid">
+                    <!-- 热门文章将通过JavaScript动态生成 -->
                 </div>
             </section>
         </div>
@@ -37,5 +46,7 @@
         </div>
     </footer>
 
+    <script src="/src/scripts/utils.js"></script>
+    <script src="/src/scripts/index.js"></script>
 </body>
 </html>
